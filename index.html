@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family Adoption Programme – Community Medicine, Karimnagar</title>
+<style>
+:root{--bg:#f6f8f7;--card:#fff;--tx:#1d2b26;--mu:#5f726b;--ac:#0f766e;--bd:#d5dfdb;--er:#b42318;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101816;--card:#18231f;--tx:#e6efec;--mu:#9bb0a8;--ac:#2dd4bf;--bd:#2c3d37;--er:#f97066}}
+:root[data-theme="dark"]{--bg:#101816;--card:#18231f;--tx:#e6efec;--mu:#9bb0a8;--ac:#2dd4bf;--bd:#2c3d37;--er:#f97066}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:16px;border-bottom:1px solid var(--bd);background:var(--card)}h1{font-size:18px;margin:0}header p{margin:2px 0 0;color:var(--mu);font-size:13px}
+main{max-width:900px;margin:0 auto;padding:12px}
+nav{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+button,input,select,textarea{font:inherit;color:var(--tx)}
+button{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;cursor:pointer}
+button.p,nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 8px}h3{font-size:13px;margin:12px 0 6px;color:var(--ac);text-transform:uppercase;letter-spacing:.04em}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+label{display:block;font-size:12px;color:var(--mu)}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:7px;margin-top:2px}
+.chk{display:flex;flex-wrap:wrap;gap:4px 12px}.chk label{display:flex;align-items:center;gap:4px;color:var(--tx);font-size:13px}.chk input{width:auto;margin:0}
+.mem{border:1px dashed var(--bd);border-radius:8px;padding:10px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mu{color:var(--mu);font-size:13px}.er{color:var(--er)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--bd);padding:6px;text-align:left;white-space:nowrap}
+</style></head><body>
+<header><h1>Family Adoption Programme</h1><p>Government Medical College, Karimnagar · Department of Community Medicine · MBBS students: 5 families each</p></header>
+<main>
+<div id="st" class="mu card"></div>
+<nav id="nav"></nav>
+<div id="v"></div><p class="mu" style="text-align:center;margin-top:24px">© 2026 Dr. Prasada Swamy. All rights reserved.<br>Developed for the Department of Community Medicine, Government Medical College, Karimnagar. For internal use of the college only.</p>
+</main>
+<script>
+const MAX=5;
+const API="https://script.google.com/macros/s/AKfycbwobYlP9flNZc_Pihnd3k4Ucb6EpwcMAsGUzh0ffzy__onkkZPHbEK8G8B2mfh-RxI3/exec";
+const VIL={"1st year (2026-27)":"Velishala","2nd year (2025-26)":"Deshrajpalli","3rd year (2024-25)":"Malkapur"};
+const NCD=["Hypertension","Diabetes","Heart disease","Stroke","Asthma/COPD","CKD","Cancer","Thyroid","Obesity","Mental health","Anaemia"];
+const OPT={
+ hh:["Hindu","Muslim","Christian","Other"],cat:["SC","ST","BC","OC"],
+ cls:["I (Upper)","II (Upper middle)","III (Middle)","IV (Lower middle)","V (Lower)"],
+ house:["Kutcha","Semi-pucca","Pucca"],own:["Owned","Rented","Other"],
+ water:["Piped (tap)","Borewell/handpump","Open well","Tanker/can","River/tank","Other"],
+ treat:["None","Boiling","Filter","Chlorination","RO"],
+ toilet:["Flush (own)","Pit latrine (own)","Shared/community","Open defecation"],
+ fuel:["LPG","Firewood","Kerosene","Biogas","Electric/induction","Cow dung/crop residue"],
+ waste:["Municipal collection","Burning","Open dumping","Compost/pit"],
+ drain:["Closed","Open","None/stagnant"],vent:["Good","Fair","Poor"],
+ ration:["White","Pink","AAY/Antyodaya","None"]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let me=ls.get("fap_me")||{name:"",roll:"",batch:""},fams=[],db=null,user=null,tab="my",edit=null,unsub=null,isFac=false;
+
+function status(m,cls){$("#st").innerHTML=cls?`<span class="${cls}">${m}</span>`:m}
+let code=ls.get("fap_code")||"";
+async function api(b){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(b)});return r.json()}
+async function load(){try{const r=await api({action:"list",code,roll:me.roll});if(r.error){status(r.error,"er");return false}fams=r.families;isFac=r.role==="faculty";if(isFac)tab="all";status("Connected to the college database.");return true}catch(e){status("Cannot reach the server. Check your internet connection.","er");return false}}
+async function init(){if(code&&await load())render();else{code="";gate()}}
+function gate(){$("#nav").innerHTML="";$("#v").innerHTML=`<div class="card"><h2>Enter access code</h2><p class="mu">Given by the Department of Community Medicine.</p><input id="ac" type="password" autocomplete="off"><p><button class="p" onclick="enter()">Continue</button></p></div>`}
+async function enter(){code=$("#ac").value.trim();if(await load()){ls.set("fap_code",code);render()}else code=""}
+async function save(f){try{const r=await api({action:"save",code,family:f});if(r.error){alert(r.error);return false}await load();return true}catch(e){alert("Save failed. Check your internet and try again.");return false}}
+const myFams=()=>fams.filter(f=>f.roll===me.roll).sort((a,b)=>a.no-b.no);
+
+function nav(){
+ const t=[["my","My families"],["add",edit?"Edit family":"Add family"],["all","All records (faculty)"]].filter(x=>isFac?x[0]==="all":x[0]!=="all");
+ $("#nav").innerHTML=t.map(([k,l])=>`<button class="${tab===k?"on":""}" data-t="${k}">${l}</button>`).join("");
+ $("#nav").onclick=e=>{const k=e.target.dataset.t;if(k){if(k==="add"&&tab!=="add")edit=null;tab=k;render()}}}
+function render(){nav();
+ if(!isFac&&(!me.name||!me.roll||!VIL[me.batch])){tab="profile";return $("#v").innerHTML=profile()}
+ if(tab==="my")$("#v").innerHTML=mine();else if(tab==="add")$("#v").innerHTML=form();else if(tab==="all")$("#v").innerHTML=all();
+ bind()}
+function profile(){return `<div class="card"><h2>Student details</h2><div class="g">
+<label>Full name<input id="pn" value="${esc(me.name)}"></label>
+<label>Roll / admission no.<input id="pr" value="${esc(me.roll)}"></label>
+<label>Batch / year<select id="pb"><option value=""></option>${Object.keys(VIL).map(k=>`<option ${k===me.batch?"selected":""}>${k}</option>`).join("")}</select></label></div>
+<p><button class="p" onclick="setMe()">Continue</button></p></div>`}
+function setMe(){const n=$("#pn").value.trim(),r=$("#pr").value.trim().toUpperCase().replace(/\s+/g,"");
+ const b=$("#pb").value;if(!n||!r||!VIL[b])return alert("Enter name, roll number and batch");me={name:n,roll:r,batch:b};ls.set("fap_me",me);tab="my";load().then(render)}
+function mine(){const l=myFams();
+ return `<div class="card"><div class="row"><div><h2>${esc(me.name)} (${esc(me.roll)})</h2><span class="mu">${l.length} of ${MAX} families adopted</span></div>
+ <div><button onclick="me={name:'',roll:'',batch:''};render()">Change student</button> <button class="p" onclick="edit=null;tab='add';render()" ${l.length>=MAX?"disabled":""}>+ Adopt family</button></div></div></div>`+
+ l.map(f=>`<div class="card"><div class="row"><div><b>Family ${f.no}: ${esc(f.head)}</b><div class="mu">${esc(f.village)} · ${f.members.length} members · Class ${esc(f.cls)}</div>${f.next?`<div class="${f.next<=new Date().toISOString().slice(0,10)?"er":"mu"}">Next visit: ${esc(f.next)}</div>`:""}</div>
+ <button data-e="${esc(f.id)}">Open / edit</button></div></div>`).join("")||`<p class="mu">No families yet.</p>`}
+function sel(id,arr,v){return `<select id="${id}"><option value=""></option>${arr.map(o=>`<option ${o===v?"selected":""}>${esc(o)}</option>`).join("")}</select>`}
+function fld(id,l,v,t="text"){return `<label>${l}<input id="${id}" type="${t}" value="${esc(v)}"></label>`}
+function fsel(id,l,arr,v){return `<label>${l}${sel(id,arr,v)}</label>`}
+function form(){
+ const l=myFams();if(!edit&&l.length>=MAX)return `<div class="card">You have already adopted ${MAX} families.</div>`;
+ const f=edit?fams.find(x=>x.id===edit):{members:[{}],env:{}};const e=f.env||{};
+ return `<div class="card"><h2>${edit?"Edit":"New"} family</h2>
+<h3>Household &amp; socioeconomic</h3><div class="g">
+${fld("f_head","Head of family",f.head)}<label>Adopted village (set by batch)<input id="f_village" value="${esc(f.village||VIL[me.batch]||"")}" readonly></label>${fld("f_addr","House no. / street / ward",f.addr)}${fld("f_phone","Contact number",f.phone,"tel")}
+${fsel("f_rel","Religion",OPT.hh,f.rel)}${fsel("f_cat","Social category",OPT.cat,f.cat)}
+${fld("f_inc","Total monthly family income (₹)",f.inc,"number")}${fsel("f_cls","Socioeconomic class (Modified BG Prasad)",OPT.cls,f.cls)}
+${fld("f_hedu","Education of head",f.hedu)}${fld("f_hocc","Occupation of head",f.hocc)}
+${fsel("f_house","Type of house",OPT.house,f.house)}${fsel("f_own","House ownership",OPT.own,f.own)}${fld("f_rooms","No. of rooms",f.rooms,"number")}${fsel("f_ration","Ration card",OPT.ration,f.ration)}
+</div><label style="margin-top:8px"><span class="chk"><label><input type="checkbox" id="f_ins" ${f.ins?"checked":""}> Health insurance (Aarogyasri / other)</label></span></label>
+<h3>Environmental history</h3><div class="g">
+${fsel("e_water","Main drinking water source",OPT.water,e.water)}${fsel("e_treat","Water treatment at home",OPT.treat,e.treat)}
+${fsel("e_toilet","Sanitation / toilet",OPT.toilet,e.toilet)}${fsel("e_fuel","Cooking fuel",OPT.fuel,e.fuel)}
+${fsel("e_vent","Ventilation / lighting",OPT.vent,e.vent)}${fsel("e_waste","Waste disposal",OPT.waste,e.waste)}${fsel("e_drain","Drainage",OPT.drain,e.drain)}
+${fld("e_animals","Livestock / pets",e.animals)}${fld("e_vector","Vector breeding (mosquito, flies, rodents)",e.vector)}${fld("e_occ","Occupational / pesticide / dust exposure",e.occ)}${fld("e_smoke","Indoor smoke / tobacco exposure",e.smoke)}${fld("e_notes","Other environmental notes",e.notes)}
+</div>
+<h3>Follow-up visits</h3><div class="g">${fld("f_next","Next follow-up visit date",f.next,"date")}${fld("f_visits","Visit log (dates, findings, advice given)",f.visits)}</div>
+<h3>Family members</h3><div id="mems">${f.members.map(memHtml).join("")}</div>
+<button onclick="addMem()">+ Add member</button>
+<p><button class="p" onclick="saveFam()">Save family</button> <button onclick="tab='my';render()">Cancel</button></p></div>`}
+function memHtml(m,i){const n=(m.ncd||[]);return `<div class="mem" data-i="${i}"><div class="g">
+${fld("m_name","Name",m.name)}${fld("m_age","Age (yrs)",m.age,"number")}
+${fsel("m_sex","Sex",["Male","Female","Other"],m.sex)}${fld("m_rel","Relation to head",m.rel)}
+${fsel("m_mar","Marital status",["Unmarried","Married","Widowed","Separated"],m.mar)}${fld("m_edu","Education",m.edu)}${fld("m_occ","Occupation",m.occ)}
+${fsel("m_tob","Tobacco",["Never","Current","Former"],m.tob)}${fsel("m_alc","Alcohol",["Never","Current","Former"],m.alc)}
+${fsel("m_act","Physical activity",["Sedentary","Moderate","Active"],m.act)}${fsel("m_diet","Diet",["Vegetarian","Mixed"],m.diet)}
+${fld("m_ht","Height (cm)",m.ht,"number")}${fld("m_wt","Weight (kg)",m.wt,"number")}${fld("m_bp","BP (mmHg, e.g. 120/80)",m.bp)}${fld("m_rbs","RBS (mg/dl)",m.rbs,"number")}
+</div><label style="margin-top:6px">NCDs / chronic conditions</label><div class="chk">${NCD.map(c=>`<label><input type="checkbox" class="nc" value="${c}" ${n.includes(c)?"checked":""}>${c}</label>`).join("")}</div>
+<div class="g" style="margin-top:6px">${fld("m_tx","On treatment? (drug / where)",m.tx)}${fld("m_rem","Other illness / remarks",m.rem)}</div>
+<button onclick="this.closest('.mem').remove()" style="margin-top:6px">Remove member</button></div>`}
+function addMem(){$("#mems").insertAdjacentHTML("beforeend",memHtml({},0))}
+function gv(root,id){return (root.querySelector("#"+id)||{}).value||""}
+async function saveFam(){
+ const g=id=>$("#"+id).value.trim();
+ if(!g("f_head")||!g("f_village"))return alert("Head of family and village are required");
+ const ms=[...document.querySelectorAll(".mem")].map(r=>{const o={};["name","age","sex","rel","mar","edu","occ","tob","alc","act","diet","ht","wt","bp","rbs","tx","rem"].forEach(k=>o[k]=gv(r,"m_"+k).trim());
+  o.ncd=[...r.querySelectorAll(".nc:checked")].map(c=>c.value);return o}).filter(m=>m.name);
+ if(!ms.length)return alert("Add at least one family member");
+ const l=myFams();let no,id;
+ if(edit){const o=fams.find(x=>x.id===edit);no=o.no;id=o.id}
+ else{if(l.length>=MAX)return alert("Limit of 5 families reached");no=1;while(l.some(x=>x.no===no))no++;id=me.roll+"-F"+no}
+ const f={id,no,roll:me.roll,student:me.name,batch:me.batch,head:g("f_head"),village:g("f_village"),addr:g("f_addr"),phone:g("f_phone"),rel:g("f_rel"),cat:g("f_cat"),inc:g("f_inc"),cls:g("f_cls"),hedu:g("f_hedu"),hocc:g("f_hocc"),house:g("f_house"),own:g("f_own"),rooms:g("f_rooms"),ration:g("f_ration"),ins:$("#f_ins").checked,next:g("f_next"),visits:g("f_visits"),
+  env:Object.fromEntries(["water","treat","toilet","fuel","vent","waste","drain","animals","vector","occ","smoke","notes"].map(k=>[k,g("e_"+k)])),members:ms,updated:new Date().toISOString()};
+ if(await save(f)){edit=null;tab="my";render()}}
+function bmi(m){const h=m.ht/100;return h&&m.wt?(m.wt/h/h).toFixed(1):""}
+function all(){
+ if(!isFac)return `<div class="card">This view is for faculty. Students see only their own families under "My families".</div>`;
+ const rows=[];fams.forEach(f=>f.members.forEach(m=>rows.push([f.roll,f.student,f.id,f.head,f.village,f.cls,f.inc,f.env?.water,f.env?.toilet,f.env?.fuel,m.name,m.age,m.sex,m.rel,m.tob,m.alc,m.bp,m.rbs,bmi(m),(m.ncd||[]).join("; ")])));
+ const H=["Roll","Student","Family ID","Head","Village","SES class","Income","Water","Toilet","Fuel","Member","Age","Sex","Relation","Tobacco","Alcohol","BP","RBS","BMI","NCDs"];
+ const st={};fams.forEach(f=>st[f.roll]=(st[f.roll]||0)+1);
+ window._rows=[H,...rows];
+ const today=new Date().toISOString().slice(0,10);const sv={};fams.forEach(f=>{const k=(f.village||"-").trim();const o=sv[k]=sv[k]||{fam:0,mem:0,n:{}};o.fam++;f.members.forEach(m=>{o.mem++;(m.ncd||[]).forEach(c=>o.n[c]=(o.n[c]||0)+1)})});
+ const tot={};Object.values(sv).forEach(o=>Object.entries(o.n).forEach(([c,v])=>tot[c]=(tot[c]||0)+v));const due=fams.filter(f=>f.next&&f.next<=today).length;
+ const summ=`<div class="card tw"><h2>NCD summary by village</h2><span class="mu">${due} families with follow-up due or overdue</span><table><tr><th>Village</th><th>Families</th><th>Members</th>${NCD.map(c=>`<th>${c}</th>`).join("")}</tr>${Object.entries(sv).map(([k,o])=>`<tr><td>${esc(k)}</td><td>${o.fam}</td><td>${o.mem}</td>${NCD.map(c=>`<td>${o.n[c]||0}</td>`).join("")}</tr>`).join("")}<tr><th>Total</th><th>${fams.length}</th><th>${rows.length}</th>${NCD.map(c=>`<th>${tot[c]||0}</th>`).join("")}</tr></table></div>`;
+ return `<div class="card"><div class="row"><div><h2>All records</h2><span class="mu">${Object.keys(st).length} students · ${fams.length} families · ${rows.length} members</span></div><button class="p" onclick="dl()">Download CSV</button></div></div>
+ ${summ}<div class="card tw"><table><tr>${H.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`}
+function dl(){const csv=window._rows.map(r=>r.map(c=>`"${String(c??"").replace(/"/g,'""')}"`).join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="family-adoption-records.csv";a.click()}
+function bind(){document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{edit=b.dataset.e;tab="add";render()})}
+init();
+</script></body></html>
